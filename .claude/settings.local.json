@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php:*)",
+      "Bash(rsync:*)",
+      "Bash(composer --version)",
+      "Bash(node:*)",
+      "Bash(sudo apt:*)",
+      "Bash(sudo apt install:*)",
+      "Bash(npm install)",
+      "Bash(npm install:*)",
+      "Bash(npm run build)",
+      "Bash(npx vite:*)",
+      "Bash(curl:*)",
+      "Bash(lsof:*)",
+      "Bash(pkill:*)",
+      "Read(//media/chris/**)",
+      "Bash(ls:*)",
+      "Bash(./node_modules/.bin/vite:*)",
+      "Bash(find:*)",
+      "Bash(tail:*)",
+      "Read(//home/chris/Pictures/Screenshots/**)",
+      "Bash(sqlite3:*)",
+      "Bash(composer require:*)",
+      "Bash(kill:*)",
+      "Bash(composer show:*)",
+      "WebFetch(domain:aar-insurance.com)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
