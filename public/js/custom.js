@@ -1,4 +1,4 @@
-{
+document.addEventListener('DOMContentLoaded', function() {
     const colorStops = [
         [0, "rgb(84, 94, 109)"],
         [0.2, "rgb(111, 122, 137)"],
@@ -9,53 +9,84 @@
     ];
 
     const buttons = document.querySelectorAll("[data-shiny-button]");
-    const createShinyButtons = (...buttons) => {
-        const shines = buttons.map(button => {
+    
+    // Only initialize if we have buttons with the data-shiny-button attribute
+    if (buttons.length > 0) {
+        const createShinyButtons = (...buttons) => {
+            const shines = buttons.map(button => {
+                const canvas = button.querySelector("canvas");
+                if (!canvas) return null;
+                
+                const ctx = canvas.getContext("2d");
+                if (!ctx) return null;
 
-            const loopPartial = () => {
-                const c = button.querySelector("canvas");
-                const $ = c.getContext("2d");
                 const { width, height } = button.getBoundingClientRect();
-                let w = (c.width = width);
-                let h = (c.height = height);
+                let w = (canvas.width = width);
+                let h = (canvas.height = height);
 
                 return (x, y, width, height, i) => {
-                    const xRatio = width / x || 0;
-                    const yRatio = height / y || 0;
-                    console.log(i);
-                    const diff = i + 1;
-                    const gradient = $.createLinearGradient(
-                        yRatio * (w / 2) / 8 * -diff * 2,
-                        xRatio * (w / 2) / 8 - diff * 2,
-                        xRatio * (w / 2),
-                        yRatio * h / (diff / 2)
-                    );
+                    try {
+                        const xRatio = width / x || 0;
+                        const yRatio = height / y || 0;
+                        const diff = i + 1;
+                        const gradient = ctx.createLinearGradient(
+                            yRatio * (w / 2) / 8 * -diff * 2,
+                            xRatio * (w / 2) / 8 - diff * 2,
+                            xRatio * (w / 2),
+                            yRatio * h / (diff / 2)
+                        );
 
-                    colorStops.forEach(([stop, color]) =>{
-                        gradient.addColorStop(stop, color);
-                    });
+                        colorStops.forEach(([stop, color]) => {
+                            gradient.addColorStop(stop, color);
+                        });
 
-                    $.fillStyle = gradient;
-                    $.fillRect(0, 0, w, h);
+                        ctx.fillStyle = gradient;
+                        ctx.fillRect(0, 0, w, h);
+                    } catch (e) {
+                        console.error('Error in shiny button effect:', e);
+                    }
                 };
-            };
-            const loop = loopPartial();
-            const innerWidth = window.innerWidth;
-            const innerheight = window.innerHeight;
-            // Init
-            loop(innerWidth / 2, innerHeight / 2, innerWidth, innerHeight, 0);
-            return loop;
-        });
+            }).filter(Boolean); // Remove any null entries
 
-        document.addEventListener("mousemove", ({ clientX, clientY }) => {
-            shines.forEach((shine, i) => {
+            if (shines.length === 0) return;
+
+            const onMouseMove = ({ clientX, clientY }) => {
                 const innerWidth = window.innerWidth;
                 const innerHeight = window.innerHeight;
-                requestAnimationFrame(() =>
-                    shine(clientX, clientY, innerWidth, innerHeight, i)
-                );
+                
+                shines.forEach((shine, i) => {
+                    if (typeof shine === 'function') {
+                        requestAnimationFrame(() =>
+                            shine(clientX, clientY, innerWidth, innerHeight, i)
+                        );
+                    }
+                });
+            };
+
+            // Initialize with center position
+            const initialX = window.innerWidth / 2;
+            const initialY = window.innerHeight / 2;
+            shines.forEach((shine, i) => {
+                if (typeof shine === 'function') {
+                    shine(initialX, initialY, window.innerWidth, window.innerHeight, i);
+                }
             });
-        });
-    };
-    createShinyButtons(...buttons);
-}
+
+            // Add event listener
+            document.addEventListener("mousemove", onMouseMove);
+
+            // Cleanup function
+            return () => {
+                document.removeEventListener("mousemove", onMouseMove);
+            };
+        };
+
+        // Initialize the shiny buttons
+        const cleanup = createShinyButtons(...buttons);
+        
+        // Clean up on page unload to prevent memory leaks
+        if (typeof cleanup === 'function') {
+            window.addEventListener('beforeunload', cleanup);
+        }
+    }
+});

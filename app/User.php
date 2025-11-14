@@ -2,14 +2,15 @@
 
 namespace App;
 
+use App\Notifications\CustomResetPassword;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Kyslik\ColumnSortable\Sortable;
+use Illuminate\Auth\Passwords\CanResetPassword;
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use Notifiable;
-    use Sortable;
+    use Notifiable, Sortable, CanResetPassword;
 
     /**
      * The attributes that are mass assignable.
@@ -70,5 +71,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function passwordSecurity()
     {
         return $this->hasOne('App\PasswordSecurity');
+    }
+
+    /**
+     * Send the password reset notification.
+     *
+     * @param  string  $token
+     * @return void
+     */
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new CustomResetPassword($token));
     }
 }

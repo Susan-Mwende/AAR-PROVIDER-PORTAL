@@ -32,6 +32,14 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
+// Password Expiration Routes
+Route::group(['middleware' => ['auth']], function () {
+    Route::get('/password/expired', [\App\Http\Controllers\Auth\ExpiredPasswordController::class, 'showExpiredForm'])
+        ->name('password.expired');
+    Route::post('/password/expired', [\App\Http\Controllers\Auth\ExpiredPasswordController::class, 'updateExpiredPassword'])
+        ->name('password.update-expired');
+});
+
 // Authentication Routes
 Route::group(['prefix' => 'auth'], function () {
     // Login Routes

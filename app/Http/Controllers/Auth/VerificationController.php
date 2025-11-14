@@ -8,8 +8,9 @@ use App\Providers\RouteServiceProvider;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Events\Verified;
-// Removed Illuminate\Foundation\Auth\VerifiesEmails trait (not available in Laravel 11)
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use App\User;
 
 class VerificationController extends Controller
 {
@@ -18,22 +19,29 @@ class VerificationController extends Controller
     | Email Verification Controller
     |--------------------------------------------------------------------------
     |
-    | This controller is responsible for handling email verification for any
-    | user that recently registered with the application. Emails may also
-    | be re-sent if the user didn't receive the original email message.
+    | This controller handles email verification for any user that recently
+    | registered with the application. Emails may also be re-sent if the user
+    | didn't receive the original email message.
     |
     */
 
-    // use VerifiesEmails; // Trait removed - not available in Laravel 11
+    /**
+     * Where to redirect users after verification.
+     *
+     * @var string
+     */
+    protected $redirectTo = '/dashboard';
 
     /**
      * Show the email verification notice.
      */
     public function show(Request $request)
     {
-        return $request->user()->hasVerifiedEmail()
-                        ? redirect()->route('dashboard')
-                        : view('auth.verify');
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect($this->redirectPath());
+        }
+
+        return view('auth.verify');
     }
 
     /**
@@ -41,12 +49,14 @@ class VerificationController extends Controller
      */
     public function verify(Request $request)
     {
-        if ($request->route('id') != $request->user()->getKey()) {
+        $user = User::findOrFail($request->route('id'));
+
+        if (!hash_equals((string) $request->route('hash'), sha1($user->getEmailForVerification()))) {
             throw new AuthorizationException;
         }
 
-        if ($request->user()->markEmailAsVerified()) {
-            event(new Verified($request->user()));
+        if ($user->markEmailAsVerified()) {
+            event(new Verified($user));
         }
 
         return redirect()->route('dashboard')->with('verified', true);

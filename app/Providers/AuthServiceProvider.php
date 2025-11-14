@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Password;
+use App\Models\User;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -23,8 +25,13 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-
         $this->registerPolicies();
+
+        // Set the password reset token expiration time (in minutes)
+        $this->app['config']->set('auth.passwords.users.expire', 60); // 60 minutes
+
+        // Set the password reset token throttle (in seconds)
+        $this->app['config']->set('auth.passwords.users.throttle', 60); // 60 seconds
         /**
          * Define Gate for admin user role
          * Returns true if user role is set to admin
